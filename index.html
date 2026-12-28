@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>雙重任務動畫教案</title>
+<meta name="description" content="雙重任務 Dual Task 動畫教案生成器：一邊踏步、拍手、伸腿，一邊計算、記憶、看訊號換動作。12 種玩法，坐著或站著都能帶，可全螢幕播放，下載可編輯的 PPT 與 MP4 影片。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23b02a56'/%3E%3Cpath d='M8 12h12M17 7l6 5-6 5M24 21H12M15 16l-6 5 6 5' stroke='%23ffd34f' stroke-width='4'/%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero"><div class="in">
+  <div class="intro">
+    <h1>雙重任務<br>動畫教案生成器</h1>
+    <p>一邊動身體，一邊動腦。選好玩法就能全螢幕帶團體，也能下載成 PPT 或影片。</p>
+    <p class="go"><a class="btn main" href="#make">開始做教案</a></p>
+  </div>
+  <div class="cast">
+    <figure><img data-art="坐踏" data-b="坐踏~" alt="阿嬤坐著踏步"><figcaption>7 + 5 = ？</figcaption></figure>
+    <figure><img data-art="開" data-b="拍" alt="阿嬤拍手"><figcaption>看到動物就拍手</figcaption></figure>
+    <figure><img data-art="側" data-b="側~" alt="阿嬤側點腳"><figcaption>說出 3 種水果</figcaption></figure>
+  </div>
+</div></header>
+
+<main id="make">
+  <div class="head"><h2>做一份教案</h2><div class="presets" id="presets"><span>快速套用</span></div></div>
+
+  <h3>選玩法 <small id="tyCount"></small></h3>
+  <div class="types" id="types"></div>
+
+  <div class="work">
+    <form class="set" id="set" onsubmit="return false">
+      <fieldset><legend>動作</legend>
+        <div class="row"><span>姿勢</span><div class="seg" id="pose" role="group" aria-label="姿勢"><button data-v="sit">坐著</button><button data-v="stand">站著</button></div></div>
+        <p class="hint" id="moveNow"></p>
+        <div class="row" id="moveS"><span>一直做的動作</span><div class="picks" id="move" role="group" aria-label="一直做的動作"></div></div>
+        <p class="hint" id="moveH">這個玩法的動作由對照表決定。</p>
+        <div class="row"><span>動作速度</span><div class="seg" id="tempo" role="group" aria-label="動作速度"><button data-v="1.2">慢</button><button data-v="0.9">適中</button><button data-v="0.7">快</button></div></div>
+      </fieldset>
+      <fieldset><legend>題目</legend>
+        <div class="row"><span>難度</span><div class="seg" id="lv" role="group" aria-label="難度"><button data-v="0">暖身</button><button data-v="1">標準</button><button data-v="2">挑戰</button></div></div>
+        <p class="hint" id="lvHint"></p>
+        <label class="rng">每題作答時間 <output id="secO"></output><input type="range" id="sec" min="4" max="25" step="1"></label>
+        <label class="rng">答案停留 <output id="ansO"></output><input type="range" id="ans" min="2" max="10" step="1"></label>
+        <label class="rng">題數 <output id="countO"></output><input type="range" id="count" min="2" max="20"></label>
+      </fieldset>
+      <fieldset><legend>誰來回答</legend>
+        <div class="seg" id="who" role="group" aria-label="誰來回答"><button data-v="all">全體一起</button><button data-v="teams">分隊輪流</button><button data-v="names">點名輪流</button></div>
+        <label id="teamsL">隊名（用頓號分開）<input id="teams" autocomplete="off"></label>
+        <label id="namesL">學員稱呼（用頓號或換行分開）<textarea id="names" rows="3" placeholder="阿好姨、春生伯、美玉"></textarea></label>
+      </fieldset>
+      <fieldset><legend>封面文字</legend>
+        <label>標題<input id="title" autocomplete="off"></label>
+        <label>副標題<input id="sub" autocomplete="off"></label>
+        <label>單位或帶領者<input id="org" autocomplete="off" placeholder="例如：幸福社區據點"></label>
+      </fieldset>
+      <fieldset><legend>背景音樂</legend>
+        <div class="seg two" id="music" role="group" aria-label="背景音樂"></div>
+        <label class="rng" id="mvolL">音樂音量 <output id="mvolO"></output><input type="range" id="mvol" min="10" max="100" step="5"></label>
+        <p class="hint">點一下會試聽 8 秒。播放和 MP4 都會有音樂，公布答案時會自動變小聲。</p>
+      </fieldset>
+      <fieldset><legend>畫面</legend>
+        <div class="sw" id="theme" role="group" aria-label="底色"></div>
+        <div class="checks"><label><input type="checkbox" id="cover">封面</label><label><input type="checkbox" id="info">說明頁</label><label><input type="checkbox" id="rules">規則示範頁</label><label><input type="checkbox" id="end">結尾</label><label><input type="checkbox" id="sound">音效</label><label><input type="checkbox" id="metro">動作節拍聲</label></div>
+      </fieldset>
+    </form>
+
+    <div class="stagewrap">
+      <div class="player" id="player">
+        <div class="stage" id="stage"><canvas id="cv" width="1920" height="1080" aria-label="教案畫面"></canvas><div id="sel" hidden><i></i></div><div id="boxes" hidden></div></div>
+        <div class="hud">
+          <button id="prev" aria-label="上一頁">上一頁</button><button id="play" class="main">播放</button><button id="next" aria-label="下一頁">下一頁</button>
+          <span id="pos"></span>
+          <div class="score" id="score"></div>
+          <label class="tog"><input type="checkbox" id="manual">我按才揭曉</label>
+          <label class="tog"><input type="checkbox" id="mus">音樂</label>
+          <button id="full">全螢幕</button>
+        </div>
+      </div>
+      <p class="keys">空白鍵播放，左右鍵換頁，Esc 離開全螢幕。想改內容，按「編輯這一頁」。</p>
+      <div class="bar"><button id="edit" class="btn">編輯這一頁</button><button id="shuffle" class="btn">重新出題</button><button id="undo" class="btn">復原編輯</button><span id="total"></span></div>
+      <div class="editor" id="editor" hidden></div>
+      <div class="film" id="film"></div>
+
+      <div class="out">
+        <div><h3>可編輯的 PPT</h3><p>文字和圖片都能直接修改，示範動作會自己動。內建倒數條，沒有背景音樂。</p>
+          <label class="tog"><input type="checkbox" id="pptAuto">時間到自動換頁</label>
+          <button class="btn main" id="dlP">下載 PPT</button></div>
+        <div><h3>MP4 影片</h3><p>有動作示範、背景音樂和提示音，可以直接上傳 YouTube。製作時請讓這個分頁保持開啟。</p>
+          <div class="seg" id="vh" role="group" aria-label="影片畫質"><button data-v="1080">1080p 清晰</button><button data-v="720">720p 較快</button></div>
+          <button class="btn main" id="dlV">製作 MP4</button>
+          <div id="creditP"><p class="hint">音樂可以免費使用，上傳 YouTube 時請把這行貼到說明欄：</p><p class="credit" id="credit"></p><button type="button" class="btn" id="copyC">複製音樂出處</button></div></div>
+        <div class="prog" id="prog" hidden role="status"><div><i></i></div><span></span><button class="btn" id="cancel">取消</button></div>
+      </div>
+      <fieldset class="mine"><legend>自己的圖片</legend>
+        <p class="hint">加入後會切換到「邊動邊記」。替圖片取名字，放 4 張以上就只用您的圖。</p>
+        <label class="btn file">加入圖片<input type="file" id="picF" accept="image/*" multiple></label>
+        <div class="pics" id="pics"></div>
+      </fieldset>
+
+    </div>
+  </div>
+</main>
+
+<section class="lead2"><div class="in">
+  <h2>帶團體的方法</h2>
+  <div class="how">
+    <div><h3>先動，再加題目</h3><p>先只做動作 30 秒，大家做穩了再出題。一開始就兩件一起來，容易亂掉。</p></div>
+    <div><h3>一回答就停住，是正常的</h3><p>停下來表示題目對他太難。改成「暖身」或放慢動作，讓兩件事都做得到。</p></div>
+    <div><h3>坐著也能練</h3><p>平衡不好、容易頭暈或剛開始的人都坐著做。站著練時，椅背要在手邊。</p></div>
+    <div><h3>看訊號的玩法先唸一遍</h3><p>對照表會一直在畫面左邊。開始前全班照著做兩次，再播放題目。</p></div>
+  </div>
+  <p class="warn"><b>請留意：</b>這是團體活動教材，不能用來篩檢或診斷，也不要承諾能預防失智或跌倒。有人頭暈、胸悶或疼痛，請立刻停下來。</p>
+</div></section>
+<section class="study" id="study"><div class="in">
+  <details><summary>想多了解：雙重任務的研究與參考文獻</summary>
+    <p class="lead">雙重任務（dual task）是同時做兩件事，例如邊走路邊說話。研究看到了好處，也看到了限制。</p>
+    <div class="facts" id="facts"></div>
+    <h3>參考文獻</h3><ol class="refs" id="refs"></ol>
+    <p class="src">文獻資料取自 PubMed。這裡整理的是研究中的訓練方案，不是這個網頁的成效。</p>
+  </details>
+</div></section>
+<div id="toast" role="status" hidden></div>
+<script src="lib/pptxgen.bundle.js"></script>
+<script src="lib/mp4-muxer.js"></script>
+<script src="art.js"></script>
+<script src="moves.js"></script>
+<script src="engine.js"></script>
+<script src="export.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
