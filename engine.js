@@ -58,6 +58,22 @@ const some = (r, a, n) => shuffle(r, a).slice(0, n), int = (r, a, b) => a + Math
 function rowImgs(b, keys, o = {}){ const n = keys.length, lab = o.lab ? b.h * .2 : 0, w = b.w / n, z = Math.min(w * .92, b.h - lab), y0 = (b.h - lab - z) / 2;
   return keys.flatMap((k, i) => [P(`圖${i + 1}`, k, i * w + (w - z) / 2, y0, z, z, { anim:'pop', from:i * .12, ...o.el }), ...(o.lab ? [T(`編號${i + 1}`, String(i + 1), i * w, y0 + z, w, lab, lab * .82, { color:'@accent', anim:'fade', ...o.el })] : [])]); }
 
+/* 數字變變變的規則庫：list＝可能出現的數字，at＝屬於第幾列，-1 不用 */
+const span = (a, z) => Array.from({ length:z - a + 1 }, (_, i) => a + i), top2 = [9, 30, 99], tens = v => Math.floor(v / 10);
+const RULES = [
+  { id:'單雙', lv:[0, 1, 2], of:l => ({ q:'單數還是雙數？', rows:['單數', '雙數'], list:span(1, top2[l]), at:v => v % 2 ? 0 : 1 }) },
+  { id:'大小', lv:[0, 1, 2], of:l => { const k = [10, 20, 50][l]; return { q:`比 ${k} 大還是小？`, rows:[`比 ${k} 大`, `比 ${k} 小`], list:span(1, k * 2), at:v => v === k ? -1 : v > k ? 0 : 1 }; } },
+  { id:'有三', lv:[0, 1, 2], of:l => ({ q:'裡面有沒有 3？', rows:['有 3', '沒有 3'], list:span(1, [39, 59, 99][l]), at:v => String(v).includes('3') ? 0 : 1 }) },
+  { id:'有八', lv:[0, 1], of:() => ({ q:'裡面有沒有 8？', rows:['有 8', '沒有 8'], list:span(1, 89), at:v => String(v).includes('8') ? 0 : 1 }) },
+  { id:'雙胞胎', lv:[0, 1, 2], of:() => ({ q:'兩個數字一樣嗎？', rows:['一樣', '不一樣'], list:span(11, 99), at:v => tens(v) === v % 10 ? 0 : 1 }) },
+  { id:'尾巴', lv:[0, 1], of:() => ({ q:'尾巴是 0 還是 5？', rows:['尾巴 0', '尾巴 5'], list:span(1, 19).map(v => v * 5), at:v => v % 10 ? 1 : 0 }) },
+  { id:'位數', lv:[0], of:() => ({ q:'一位數還是兩位數？', rows:['一位數', '兩位數'], list:span(1, 30), at:v => v < 10 ? 0 : 1 }) },
+  { id:'三倍', lv:[1, 2], of:l => ({ q:'是不是 3 的倍數？', rows:['3 的倍數', '不是'], list:span(1, [0, 30, 60][l]), at:v => v % 3 ? 1 : 0 }) },
+  { id:'前後', lv:[1, 2], of:l => ({ q:'前面大還是後面大？', rows:['前面大', '後面大', ...(l === 2 ? ['一樣大'] : [])], list:span(11, 99), at:v => tens(v) > v % 10 ? 0 : tens(v) < v % 10 ? 1 : l === 2 ? 2 : -1 }) },
+  { id:'加法', lv:[1, 2], of:l => ({ sum:true, q:'加起來比 10 大嗎？', rows:['比 10 大', '比 10 小'], list:span(1, 9).flatMap(a => span(1, 9).map(z => `${a}+${z}`)), at:v => { const t = +v[0] + +v[2]; return t === 10 || l === 2 && Math.abs(t - 10) > 4 ? -1 : t > 10 ? 0 : 1; } }) },
+  { id:'三段', lv:[2], of:() => ({ q:'小、中、大，哪一段？', rows:['1 到 20', '21 到 40', '41 以上'], list:span(1, 60), at:v => v <= 20 ? 0 : v <= 40 ? 1 : 2 }) },
+  { id:'尾巴三', lv:[2], of:() => ({ q:'看尾巴是多少？', rows:['尾巴 0', '尾巴 5', '其他'], list:span(1, 99), at:v => v % 10 === 0 ? 0 : v % 10 === 5 ? 1 : 2 }) },
+];
 /* ---------- 12 種玩法 ----------
    k:'go'  動作一直做，同時回答問題；k:'sig' 看訊號換動作（legend 是對照表）
    make(r, box, cfg) → { els, answer, sig, show?, hit? }；show＝先看幾秒再作答，hit＝對照表第幾列是答案 */
@@ -69,14 +85,16 @@ const TAG = { fill:'#ffe08a', color:'#1d1d27' };
 function six(b, cell, q){ const g = 18, w = (b.w - g * 2) / 3, h = (b.h - g) / 2, at = i => [(i % 3) * (w + g), Math.floor(i / 3) * (h + g)];
   return [...[0, 1, 2, 3, 4].flatMap(i => { const [x, y] = at(i); return [{ id:'格' + (i + 1), type:'rect', x, y, w, h, r:28, fill:'@soft', anim:'fade', from:i * .35 }, ...cell(i, x, y, w, h, i * .35)]; }), T('空格', '？', ...at(5), w, h, h * .66, { fill:'@accent', color:'#ffffff', r:28, anim:'pop', from:1.75 })]; }
 /* 連續快攻：題目一個接一個，左邊對照表隨後提示，最後一起回顧 */
-function stream(b, c, items, durs){
-  const n = items.length, base = c.demo ? 2.6 : Math.max(1.5, c.sec / [3, 3.5, 4.5][c.lv] * (c.fast || 1)), sum = (durs || items).reduce((a, d) => a + (durs ? d : 1), 0), D = items.map((_, i) => base * n * (durs ? durs[i] : 1) / sum), els = [], hits = []; let t = 0;
-  items.forEach((it, i) => { const z = Math.min(b.w, b.h), o = { from:t, to:t + D[i], anim:'pop' }; els.push(it.pic ? P('第' + (i + 1) + '個', it.pic, (b.w - z) / 2, 0, z, z, o) : T('第' + (i + 1) + '個', it.text, 0, 0, b.w, b.h, b.h * .9, { one:true, color:'@ink', ...o })); hits.push([it.hit, t + D[i] * .5, t + D[i]]); t += D[i]; });
+/* pause：{ 第幾個之前:[秒數, 文字, 是否醒目] } */
+function stream(b, c, items, durs, pause = {}){
+  const n = items.length, base = c.demo ? 2.6 : Math.max(1.5, c.sec / [3, 3.5, 4.5][c.lv] * (c.fast || 1)), sum = (durs || items).reduce((a, d) => a + (durs ? d : 1), 0), D = items.map((_, i) => base * n * (durs ? durs[i] : 1) / sum), els = [], hits = [], cues = []; let t = 0;
+  items.forEach((it, i) => { const pz = pause[i]; if (pz) { els.push(T('停頓' + (i + 1), pz[1], b.w * .08, b.h * .2, b.w * .84, b.h * .6, b.h * .26, { ...(pz[2] ? TAG : { color:'@accent' }), r:36, anim:'pop', ...(t ? { from:t } : {}), to:t + pz[0] })); if (pz[2]) cues.push([t, 'alert']); t += pz[0]; }
+    if (t) cues.push([t + .02, 'pop']); const z = Math.min(b.w, b.h), o = { from:t, to:t + D[i], anim:'pop' }; els.push(it.pic ? P('第' + (i + 1) + '個', it.pic, (b.w - z) / 2, 0, z, z, o) : T('第' + (i + 1) + '個', it.text, 0, 0, b.w, b.h, b.h * .9, { one:true, color:'@ink', ...o })); hits.push([it.hit, t + D[i] * .5, t + D[i]]); t += D[i]; });
   const cols = n > 4 ? Math.ceil(n / 2) : n, rows = n > 4 ? 2 : 1, w = b.w / cols, h = Math.min(b.h / rows, w * 1.45), y0 = (b.h - h * rows) / 2;
   items.forEach((it, i) => { const x = (i % cols) * w, y = y0 + Math.floor(i / cols) * h, z = Math.min(w * .92, h * .7), o = { ans:true, anim:'pop', from:i * .15 };
     els.push(it.pic ? P('回顧' + (i + 1), it.pic, x + (w - z) / 2, y, z, z, { ...o, idle:0 }) : T('回顧' + (i + 1), it.text, x + 6, y, w - 12, h * .7, h * .5, { one:true, color:'@ink', ...o }), T('回顧動作' + (i + 1), it.act, x + 4, y + h * .7, w - 8, h * .26, Math.min(h * .2, 64), { one:true, color:it.hit ? '@ink' : '@accent', ...o })); });
   const cnt = {}; items.forEach(it => cnt[it.act] = (cnt[it.act] || 0) + 1);
-  return { els, hits, think:t, stream:true, cues:D.map((d, i) => [hits[i][2] - d + .02, 'pop']).slice(1), answer:Object.entries(cnt).map(([k, v], _, L) => `${k} ${v}${L.length > 2 ? '' : ' 次'}`).join('，'), sig:items.map(i => i.pic || i.text).join() };
+  return { els, hits, think:t, stream:true, cues, answer:Object.entries(cnt).map(([k, v], _, L) => `${k} ${v}${L.length > 2 ? '' : ' 次'}`).join('，'), sig:items.map(i => i.pic || i.text).join() };
 }
 const TYPES = {
   calc:{ k:'go', name:'市場算錢', cue:'動作不要停，算出多少錢', rule:'身體一直動，嘴巴說出多少錢', say:'算出多少錢', tip:'算不出來沒關係，先把動作做穩。可以追問：這個價錢算貴還是便宜？',
@@ -124,9 +142,15 @@ const TYPES = {
     make(r, b, c){ const n = c.demo ? 3 : [4, 6, 8][c.lv], d = []; while (d.length < n) { const v = int(r, 1, 3); if (d.at(-1) !== v) d.push(v); }
       const step = c.demo ? 1.4 : Math.max(.9, c.sec / [5, 6, 6.5][c.lv] * (c.fast || 1)), t0 = c.demo ? 1 : 3, cols = n > 4 ? n / 2 : n, rows = n > 4 ? 2 : 1, g = 20, w = (b.w - g * (cols - 1)) / cols, h = Math.min((b.h - g * (rows - 1)) / rows, w * 1.3), y0 = (b.h - h * rows - g * (rows - 1)) / 2, at = i => [(i % cols) * (w + g), y0 + Math.floor(i / cols) * (h + g)];
       return { stream:true, think:t0 + n * step + .3, hits:d.map((v, i) => [v - 1, t0 + i * step, t0 + (i + 1) * step]), cues:d.map((_, i) => [t0 + i * step, 'beat']), els:[...d.map((v, i) => T('數字' + (i + 1), String(v), ...at(i), w, h, Math.min(w, h) * .74, { fill:'@soft', color:'@ink', r:28, pad:8, anim:'pop', from:i * .12 })), ...d.map((v, i) => T('走到' + (i + 1), String(v), ...at(i), w, h, Math.min(w, h) * .74, { fill:'@accent', color:'#ffffff', r:28, pad:8, anim:'pop', from:t0 + i * step, to:t0 + (i + 1) * step }))], answer:'跳完了，給自己拍拍手', sig:d.join('') }; } },
-  three:{ k:'sig', name:'逢三拍手', cue:c => c.lv === 2 ? '3 的倍數或有 3，就拍手' : '3 的倍數，就拍手', rule:c => c.lv === 2 ? '看到 3 的倍數，或有 3 的數字就拍手' : '看到 3 的倍數就拍手，其他照常踏步', say:'拍手或踏步', tip:'數字會一直往下數，大家一起唸出聲。開始前先唸一次：3、6、9、12。',
-    legend:c => [[c.lv === 2 ? '倍數或有 3' : '3 的倍數', c.lv ? 'clapstep' : 'clap'], ['其他數字', 'march']],
-    make(r, b, c){ const n = c.demo ? 3 : [4, 6, 8][c.lv], a = c.demo ? 1 : int(r, 1, [6, 24, 52][c.lv]), y = v => v % 3 === 0 || c.lv === 2 && String(v).includes('3'); return stream(b, c, Array.from({ length:n }, (_, i) => ({ text:String(a + i), hit:y(a + i) ? 0 : 1, act:y(a + i) ? c.lv ? '踏步拍手' : '拍手' : '踏步' }))); } },
+  three:{ k:'sig', name:'數字變變變', cue:'每一題規則都不一樣', rule:c => c.lv && c.twist ? '每題換規則，動作還會突然對調' : '每一題都換規則，先看左邊再動', say:'看規則換動作', tip:'每一題的規則都不同，先一起把左邊唸一遍再開始。聽到「對調」時，兩個動作互換。遇到地雷數字要停住不動。做錯最好笑，跟上下一個就好。',
+    legend:c => c.lv ? [['單數', 'clapstep'], ['雙數', 'push']] : [['單數', 'clap'], ['雙數', 'up']],
+    make(r, b, c){ const U = c.demo ? RULES[0] : pick(r, RULES.filter(u => u.lv.includes(c.lv))), R = U.of(c.lv), rows = R.rows.length, n = c.demo ? 3 : [4, 6, 8][c.lv], half = n / 2, val0 = R.list.map(v => [v, R.at(v)]).filter(v => v[1] >= 0);
+      const swap = !c.demo && c.lv > 0 && c.twist !== false && (c.lv === 2 || rows > 2 || R.sum || r() < .5), mine = !c.demo && c.lv > 0 && rows === 2 && !R.sum && (c.lv === 2 || !swap) ? pick(r, val0)[0] : null, seen = new Set([mine]);
+      const mk1 = m => { const L = Array.from({ length:rows }, (_, i) => i); while (L.length < half) L.push(int(r, 0, rows - 1)); if (m) L[L.length - 1] = 'x'; return shuffle(r, L); }, mh = mine == null ? -1 : int(r, 0, 1), order = c.demo ? [0, 1, 0] : [...mk1(mh === 0), ...mk1(mh === 1)];
+      const mv = c.demo ? this.legend(c).map(v => v[1]) : some(r, c.lv ? BOTH : ['clap', 'up', 'open', 'march'], rows), mv2 = [mv[1], mv[0], ...mv.slice(2)];
+      const it = order.map((k, i) => { if (k === 'x') return { text:String(mine), hit:rows, act:'停住' }; const p = val0.filter(v => v[1] === k && !seen.has(v[0])), v = pick(r, p.length ? p : val0.filter(v => v[1] === k && v[0] !== mine))[0]; seen.add(v); return { text:String(v), hit:k, act:mvS((swap && i >= half ? mv2 : mv)[k], c) }; });
+      const lead = c.demo ? 0 : 3.2, q = stream(b, c, it, c.demo ? null : it.map(() => c.lv ? .85 + r() * .4 : 1), { ...(lead ? { 0:[lead, '先看左邊\n這題的規則'] } : {}), ...(swap ? { [half]:[2, '動作對調！', true] } : {}) }), sw = swap && q.els.find(e => e.id === '停頓' + (half + 1));
+      return { ...q, legend:[...R.rows.map((k, i) => [k, mv[i], mv2[i]]), ...(mine == null ? [] : [['地雷 ' + mine, 'stop']])], swapAt:sw ? sw.from : 0, cue:c.demo ? null : R.q, sig:U.id }; } },
   order:{ k:'sig', name:'記住動作順序', cue:'先看，再照順序做一次', rule:'先看完動作，再照順序做一次', say:'照順序做', tip:'可以邊看邊小聲說動作名稱，比較好記。',
     legend:() => [],
     make(r, b, c){ const n = [2, 3, 4][c.lv], d = c.lv ? shuffle(r, [...some(r, BOTH, n - 1), pick(r, ['march', 'clap', 'up', 'open', 'leg'])]) : some(r, ['march', 'clap', 'up', 'open', 'leg'], n), s = 2.2, show = n * s + .3, w = b.w / n;
@@ -141,13 +165,14 @@ const moveOf = (cfg, i) => { const L = CYCLE[cfg.move]?.(cfg.pose); return L ? L
 const ringEl = (L, B, i, id, o) => { const h = B.h / L; return { id, type:'rect', x:B.x + 6, y:B.y + i * h + 6, w:B.w - 12, h:h - 12, r:32, stroke:'@accent', sw:12, anim:'pop', ...o }; };
 /* seq：動作中途改變時的分段 [{ from, to, f, beat, label }] */
 function sidePanel(D, cfg, mv, B, hit, tag = '', seq){
-  const els = [{ id:tag + '動作底', type:'rect', x:B.x, y:B.y, w:B.w, h:B.h, r:36, fill:'@panel', anim:'none' }], L = D.legend ? D.legend(cfg) : null;
+  const els = [{ id:tag + '動作底', type:'rect', x:B.x, y:B.y, w:B.w, h:B.h, r:36, fill:'@panel', anim:'none' }], L = D.legend ? D.legend(cfg) : null, sw = D.swapAt;
   if (!L || !L.length) { const f = L ? [cfg.pose === 'sit' ? '坐平' : '想'] : mvF(mv, cfg), lh = B.h * .13; (seq || [{ f, label:L ? '看清楚，記下來' : '一直' + mvN(mv, cfg) }]).forEach((g, k) => { const n = k ? k + 1 : '', o = { anim:k ? 'pop' : 'none', ...(g.from ? { from:g.from } : {}), ...(g.to ? { to:g.to } : {}) }; els.push(M(tag + '示範動作' + n, g.f, B.x + 16, B.y + 20, B.w - 32, B.h - lh - 32, g.tempo ? { ...cfg, tempo:g.tempo } : cfg, o), T(tag + '動作名稱' + n, g.label, B.x + 16, B.y + B.h - lh - 8, B.w - 32, lh, lh * .56, { color:'@accent', ...o })); }); return els; }
   const h = B.h / L.length; L.forEach(([k, m], i) => { const y = B.y + i * h, iw = Math.min(B.w * .5, h * .8), pic = IMG[k], f = m === 'stop' ? [STOP[cfg.pose]] : mvF(m || mv, cfg), tx = B.x + iw + 14, tw = B.w - iw - 34;
     if (i) els.push({ id:`${tag}分隔${i}`, type:'rect', x:B.x + 30, y:y - 2, w:B.w - 60, h:4, fill:'@line', anim:'none' });
-    els.push(M(`${tag}對照動作${i + 1}`, f, B.x + 14, y + 14, iw, h - 28, cfg, { anim:'none' }));
+    const m2 = sw && L[i][2] && L[i][2] !== m ? L[i][2] : null, o1 = { anim:'none', ...(m2 ? { to:sw } : {}) }, o2 = { anim:'pop', from:sw };
+    els.push(M(`${tag}對照動作${i + 1}`, f, B.x + 14, y + 14, iw, h - 28, cfg, o1)); if (m2) els.push(M(`${tag}對調動作${i + 1}`, mvF(m2, cfg), B.x + 14, y + 14, iw, h - 28, cfg, o2));
     if (pic) els.push(P(`${tag}對照圖${i + 1}`, k, tx, y + h * .12, tw, h * .46, { anim:'none', idle:0 })); else els.push(T(`${tag}對照字${i + 1}`, k, tx, y + h * .14, tw, h * .42, Math.min(h * .3, k.length < 2 ? 130 : 76), { one:true, color:'@ink', anim:'none' }));
-    els.push(T(`${tag}對照名${i + 1}`, m === 'stop' ? '停住' : mvS(m || mv, cfg), tx, y + h * .58, tw, h * .28, Math.min(h * .2, 58), { color:'@accent', anim:'none' }));
+    els.push(T(`${tag}對照名${i + 1}`, m === 'stop' ? '停住' : mvS(m || mv, cfg), tx, y + h * .58, tw, h * .28, Math.min(h * .2, 58), { color:'@accent', ...o1 })); if (m2) els.push(T(`${tag}對調名${i + 1}`, mvS(m2, cfg), tx, y + h * .58, tw, h * .28, Math.min(h * .2, 58), { color:'@accent', ...o2 }));
   });
   (hit || []).forEach(([i, from, to], k) => els.push(ringEl(L.length, B, i, `${tag}對照圈${k + 1}`, { from, to })));
   return els;
@@ -169,13 +194,13 @@ function buildDeck(cfg){
   if (cfg.rules) add(rulePage(ty, D, cfg, gen));
   for (let i = 0; i < cfg.count; i++) {
     const lastQ = cfg.count > 2 && i === cfg.count - 1, up = cfg.ramp && cfg.lv > 0 && cfg.count > 1 ? i / (cfg.count - 1) : 0, mv = moveOf(cfg, i), c = { ...cfg, move:mv, fast:1 - .35 * up, tempo:cfg.tempo * [1, .88, .76][Math.min(2, Math.floor(up * 3))] }, box = { w:1080, h:620 }, q = gen('q' + i, box, c), who = whoAt(cfg, i), think = q.think || cfg.sec + (q.show || 0), tw = twist(cfg, D, c, mv, i, q), els = [
-      T('玩法', val(D.cue, cfg), 90, 40, 1200, 104, 66, { align:'left', color:'@ink', anim:'none' }), T('題號', lastQ ? '最後一關' : `${i + 1} / ${cfg.count}`, 1600, 46, 230, 92, 46, { one:true, align:'right', color:lastQ ? '@accent' : '@sub', anim:'none', bold:lastQ }),
-      ...sidePanel(D, c, mv, { x:90, y:170, w:620, h:836 }, q.hits, '', tw && tw.seq)];
+      T('玩法', q.cue || val(D.cue, cfg), 90, 40, 1200, 104, 66, { align:'left', color:'@ink', anim:'none' }), T('題號', lastQ ? '最後一關' : `${i + 1} / ${cfg.count}`, 1600, 46, 230, 92, 46, { one:true, align:'right', color:lastQ ? '@accent' : '@sub', anim:'none', bold:lastQ }),
+      ...sidePanel(q.legend ? { ...D, legend:() => q.legend, swapAt:q.swapAt } : D, c, mv, { x:90, y:170, w:620, h:836 }, q.hits, '', tw && tw.seq)];
     for (const e of q.els) els.push({ ...e, x:e.x + 750, y:e.y + 180, ...(e.ans ? { when:'a', ans:undefined } : e.when ? {} : ty === 'order' ? { when:'q' } : {}) });
     if (who) els.push(T('輪到誰', who, 1300, 48, 290, 88, 48, { fill:'@accent', color:'#ffffff', r:44, anim:'pop' }));
     els.push(T('答案框', D.k === 'go' ? '邊動邊想' : ty === 'order' ? '記住順序' : '跟上節奏', 750, 836, 1080, 160, 64, { when:'q', fill:'@soft', color:'@sub', bold:false, r:30, anim:'none' }), ...(tw ? tw.say.map(([a, z, text], k) => T('驚喜' + (k + 1), text, 750, 836, 1080, 160, 104, { ...TAG, one:true, r:30, anim:'pop', from:a, to:z })) : []), T('答案', q.answer, 750, 836, 1080, 160, 104, { one:true, when:'a', fill:'@accent', color:'#ffffff', r:30, anim:'pop' }),
       { id:'倒數條底', type:'rect', x:90, y:1036, w:1740, h:18, r:9, fill:'@line', when:'q', anim:'none' }, { id:'倒數條', type:'bar', x:90, y:1036, w:1740, h:18, r:9, fill:'@accent', when:'q', anim:'none' });
-    add({ key:`${base}/q${i}`, kind:'q', ty, name:`${D.name} ${i + 1}`, think, ans:cfg.ans, dur:think + cfg.ans, beat:cfg.metro ? c.tempo : 0, quiet:tw && tw.quiet, last:lastQ, cues:[...(q.cues || []), ...(tw ? tw.say.map(v => [v[0], 'alert']) : [])], els, note:`規則：${val(D.rule, cfg)}\n${D.k === 'go' ? '動作：' + mvN(mv, cfg) + '\n' : ''}${tw ? '中途驚喜：' + tw.say.map(v => v[2]).join('、') + '\n' : ''}答案：${q.answer}\n帶領提示：${D.tip}` });
+    add({ key:`${base}/q${i}`, kind:'q', ty, name:`${D.name} ${i + 1}`, think, ans:cfg.ans, dur:think + cfg.ans, beat:cfg.metro ? c.tempo : 0, quiet:tw && tw.quiet, last:lastQ, cues:[...(q.cues || []), ...(tw ? tw.say.map(v => [v[0], 'alert']) : [])], els, note:`規則：${val(D.rule, cfg)}\n${q.legend ? '這一題：' + q.legend.map(([k, m, m2]) => `${k}＝${m === 'stop' ? '停住' : mvS(m, cfg)}${q.swapAt && m2 && m2 !== m ? `，對調後${mvS(m2, cfg)}` : ''}`).join('；') + '\n' : ''}${D.k === 'go' ? '動作：' + mvN(mv, cfg) + '\n' : ''}${tw ? '中途驚喜：' + tw.say.map(v => v[2]).join('、') + '\n' : ''}答案：${q.answer}\n帶領提示：${D.tip}` });
   }
   if (cfg.end) add({ key:'end', kind:'end', name:'結尾', dur:6, els:endEls(cfg) });
   for (const p of pages) applyEdits(p, cfg.edits);
@@ -198,7 +223,7 @@ function endEls(cfg){
 }
 function rulePage(ty, D, cfg, gen){
   const mv = moveOf(cfg, 0), c = { ...cfg, move:mv, demo:true }, q = gen('demo', { w:1040, h:400 }, c), rule = val(D.rule, cfg);
-  const els = [T('玩法名稱', D.name, 90, 40, 1740, 140, 108, { align:'left', color:'@ink', anim:'left' }), ...sidePanel(D, c, mv, { x:90, y:200, w:620, h:700 }, (q.hits || []).map(([i, a, z]) => [i, a + .5, z + .5]), '示範'), { id:'示範底', type:'rect', x:750, y:200, w:1080, h:430, r:36, stroke:'@line', sw:4, anim:'fade' }];
+  const els = [T('玩法名稱', D.name, 90, 40, 1740, 140, 108, { align:'left', color:'@ink', anim:'left' }), ...sidePanel(q.legend ? { ...D, legend:() => q.legend } : D, c, mv, { x:90, y:200, w:620, h:700 }, (q.hits || []).map(([i, a, z]) => [i, a + .5, z + .5]), '示範'), { id:'示範底', type:'rect', x:750, y:200, w:1080, h:430, r:36, stroke:'@line', sw:4, anim:'fade' }];
   for (const e of q.els) if (!e.ans) els.push({ ...e, id:'示範' + e.id, x:e.x + 770, y:e.y + 215, from:(e.from || 0) + .5, ...(e.to != null ? { to:e.to + .5 } : {}), when:undefined });
   if (q.stream) for (const e of q.els) if (e.ans) els.push({ ...e, id:'示範' + e.id, ans:undefined, x:e.x + 770, y:e.y + 215, from:q.think + .6 + (e.from || 0) });
   const d = q.stream ? q.think - 3.2 : q.show || 0;
