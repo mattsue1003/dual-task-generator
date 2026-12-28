@@ -22,17 +22,17 @@ $('facts').append(...FACTS.map(([h, t, d, s, doi]) => mk('div', {}, mk('h3', { t
 $('refs').append(...REFS.map(([t, d]) => mk('li', {}, t + ' ', mk('a', { href:DOI(d), target:'_blank', rel:'noopener', textContent:d }))));
 
 /* ---------- 狀態 ---------- */
-const DEF = { types:['calc'], move:'march', pose:'sit', tempo:.9, metro:false, lv:1, twist:true, ramp:true, sec:8, ans:4, count:10, who:'all', teams:['A 隊', 'B 隊'], names:[], title:'一邊動一邊想', sub:'雙重任務動腦運動', org:'', theme:'white', cover:true, info:true, rules:true, end:true, sound:true, music:'warm', mvol:50, pptAuto:true, vh:1080, manual:false, pics:[], imgs:{}, edits:{}, seed:'d1' };
+const DEF = { types:['calc'], move:'both', pose:'sit', tempo:.9, metro:false, lv:1, twist:true, ramp:true, sec:8, ans:4, count:10, who:'all', teams:['A 隊', 'B 隊'], names:[], title:'一邊動一邊想', sub:'雙重任務動腦運動', org:'', theme:'white', cover:true, info:true, rules:true, end:true, sound:true, music:'warm', mvol:50, pptAuto:true, vh:1080, manual:false, pics:[], imgs:{}, edits:{}, seed:'d1' };
 const PRE = {
-  '坐著暖身':{ pose:'sit', lv:0, tempo:1.2, sec:12, ans:5 },
-  '樂齡團體':{ pose:'sit', lv:1, tempo:.9, sec:8, ans:4 },
-  '站著練':{ pose:'stand', lv:1, tempo:.9, sec:8, ans:4 },
-  '高手挑戰':{ pose:'stand', lv:2, tempo:.7, sec:7, ans:3 } };
+  '坐著暖身':{ pose:'sit', move:'march', lv:0, tempo:1.2, sec:12, ans:5 },
+  '樂齡團體':{ pose:'sit', move:'both', lv:1, tempo:.9, sec:8, ans:4 },
+  '站著練':{ pose:'stand', move:'both', lv:1, tempo:.9, sec:8, ans:4 },
+  '高手挑戰':{ pose:'stand', move:'both', lv:2, tempo:.7, sec:7, ans:3 } };
 const KEY = 'dualtask-lesson-v1';
 let C = structuredClone(DEF); try { Object.assign(C, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
 if (C.music !== 'off' && !MUSIC[C.music]) C.music = DEF.music; C.manual = false;   // 每次打開都是時間到自動公布答案；「我按才揭曉」只在這次有效
 C.types = C.types.filter(t => TYPES[t]); if (!C.types.length) C.types = [...DEF.types];
-if (!MOVES[C.move]?.[C.pose] && C.move !== 'mix') C.move = 'march';
+if (!okMove(C.move, C.pose)) C.move = 'both';
 let saveT, warned = false; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(C)); } catch (_) { if (!warned) { warned = true; toast('圖片太多，重新整理後可能不會保留，請先下載'); } } }, 300); };
 const toast = m => { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 4200); };
 const mmss = s => { s = Math.round(s); return `${Math.floor(s / 60)} 分 ${String(s % 60).padStart(2, '0')} 秒`; };
@@ -53,9 +53,10 @@ function syncUI(){
   for (const k of ['pose', 'tempo', 'lv', 'who', 'vh']) for (const b of $(k).children) b.setAttribute('aria-pressed', String(b.dataset.v === String(C[k])));
   $('secO').textContent = `${C.sec} 秒`; $('ansO').textContent = `${C.ans} 秒`; $('countO').textContent = `${C.count} 題`;
   $('lvHint').textContent = ['題目簡單，沒有中途驚喜，先把動作做穩。', '一般長者團體適用。', '題目較長，有些規則會反過來。'][C.lv]; $('twist').disabled = $('ramp').disabled = C.lv === 0;
-  const go = TYPES[C.types[0]].k === 'go' || C.types[0] === 'light'; $('moveS').hidden = !go; $('moveH').hidden = go;
-  $('move').replaceChildren(...[...movesFor(C.pose), 'mix'].map(k => { const b = mk('button', { type:'button', textContent:k === 'mix' ? '每題換一種' : mvN(k, C), onclick:() => set({ move:k }) }); b.dataset.v = k; b.setAttribute('aria-pressed', String(k === C.move)); return b; }));
-  $('moveNow').textContent = C.pose === 'sit' ? '椅子要穩、不要有輪子，腳踩得到地。' : '站在椅背或牆邊，方便扶。'; $('teams').value = C.teams.join('、'); $('names').value = C.names.join('、'); $('teamsL').hidden = C.who !== 'teams'; $('namesL').hidden = C.who !== 'names';
+  const go = TYPES[C.types[0]].k === 'go' || C.types[0] === 'light'; $('moveS').hidden = $('moveBS').hidden = !go; $('moveH').hidden = go;
+  const mvB = k => { const b = mk('button', { type:'button', textContent:k === 'mix' ? '全部輪流' : k === 'both' ? '五種輪流' : mvN(k, C), onclick:() => set({ move:k }) }); b.dataset.v = k; b.setAttribute('aria-pressed', String(k === C.move)); return b; };
+  $('moveB').replaceChildren(...['both', ...BOTH].map(mvB)); $('move').replaceChildren(...[...movesFor(C.pose).filter(k => !MOVES[k].both), 'mix'].map(mvB));
+  $('moveNow').textContent = C.pose === 'sit' ? '椅子要穩、不要有輪子，腳踩得到地。' : C.move === 'mix' || C.move === 'both' || MOVES[C.move]?.both ? '手腳一起動時雙手沒有扶，旁邊要有人，也可以改坐著。' : '站在椅背或牆邊，方便扶。'; $('teams').value = C.teams.join('、'); $('names').value = C.names.join('、'); $('teamsL').hidden = C.who !== 'teams'; $('namesL').hidden = C.who !== 'names';
   for (const b of $('theme').children) b.setAttribute('aria-pressed', String(b.dataset.v === C.theme));
   for (const b of document.querySelectorAll('.types button')) b.setAttribute('aria-pressed', String(C.types.includes(b.dataset.v)));
   $('tyCount').textContent = `一次玩一種，現在選的是「${TYPES[C.types[0]].name}」`; score(); pics();
@@ -65,12 +66,12 @@ const set = (o, keep = true) => { Object.assign(C, o); syncUI(); rebuild(keep); 
 for (const k of ['sec', 'ans', 'count']) $(k).oninput = e => set({ [k]:+e.target.value });
 for (const k of ['title', 'sub', 'org']) $(k).oninput = e => { C[k] = e.target.value; const E = C.edits[k === 'org' ? 'end' : 'cover']; rebuild(); fonts(); };
 for (const k of ['cover', 'info', 'rules', 'end', 'sound', 'metro', 'twist', 'ramp', 'pptAuto', 'manual']) $(k).onchange = e => set({ [k]:e.target.checked });
-for (const k of ['pose', 'tempo', 'lv', 'who', 'vh']) $(k).onclick = e => { const v = e.target.dataset.v; if (!v) return; const o = { [k]:k === 'who' || k === 'pose' ? v : +v }; if (k === 'pose' && C.move !== 'mix' && !MOVES[C.move][v]) o.move = 'march'; set(o, k !== 'pose' && k !== 'lv'); };
+for (const k of ['pose', 'tempo', 'lv', 'who', 'vh']) $(k).onclick = e => { const v = e.target.dataset.v; if (!v) return; const o = { [k]:k === 'who' || k === 'pose' ? v : +v }; if (k === 'pose' && !okMove(C.move, v)) o.move = 'both'; set(o, k !== 'pose' && k !== 'lv'); };
 const split = v => v.split(/[、,，\n]+/).map(s => s.trim()).filter(Boolean);
 $('teams').onchange = e => { set({ teams:split(e.target.value).slice(0, 4) }); if (!C.teams.length) set({ teams:[...DEF.teams] }); fonts(); };
 $('names').onchange = e => { set({ names:split(e.target.value).slice(0, 60) }); fonts(); };
 $('theme').append(...Object.entries(THEMES).map(([k, v]) => { const b = mk('button', { type:'button', textContent:v.name, onclick:() => set({ theme:k }) }); b.dataset.v = k; b.style.background = v.bg; b.style.color = v.ink; return b; }));
-$('presets').append(...Object.entries(PRE).map(([n, o]) => mk('button', { type:'button', className:'btn', textContent:n, onclick:() => { stop(); set({ ...structuredClone(o), ...(C.move !== 'mix' && !MOVES[C.move][o.pose] ? { move:'march' } : {}) }, false); toast(`已套用「${n}」`); } })));
+$('presets').append(...Object.entries(PRE).map(([n, o]) => mk('button', { type:'button', className:'btn', textContent:n, onclick:() => { stop(); set({ ...structuredClone(o), ...(okMove(o.move, o.pose) ? {} : { move:'both' }) }, false); toast(`已套用「${n}」`); } })));
 $('shuffle').onclick = () => { stop(); C.seed = 's' + Date.now().toString(36); set({}, false); toast('題目換好了'); };
 
 /* 玩法卡：每張都是真的小動畫 */
@@ -93,7 +94,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 function tileDraw(o, now, i){
   if (now - (o.at || -1e9) < 90) return; o.at = now;
   const n = calm ? 0 : Math.floor((now / 1000 + i * .7) / 7), tt = calm ? 1.5 : (now / 1000 + i * .7) % 7;
-  if (o.n !== n || !o.p) { o.n = n; const D = TYPES[o.k], c = { ...DEF, move:['march', 'up', 'clap', 'leg', 'open'][i % 5], pose:i % 2 ? 'stand' : 'sit', lv:o.k === 'count' ? 0 : 1 }, q = D.make(rng(`tile${o.k}${n}`), { w:1000, h:780 }, c); o.p = { kind:'x', els:[...sidePanel(D, c, c.move, { x:40, y:60, w:640, h:980 }, null), ...q.els.filter(e => !e.ans).map(e => ({ ...e, x:e.x + 720, y:e.y + 160, idle:0, when:undefined }))] }; }
+  if (o.n !== n || !o.p) { o.n = n; const D = TYPES[o.k], c = { ...DEF, move:['clapstep', 'push', 'upstep', 'side', 'cross'][i % 5], pose:i % 2 ? 'stand' : 'sit', lv:o.k === 'count' ? 0 : 1 }, q = D.make(rng(`tile${o.k}${n}`), { w:1000, h:780 }, c); o.p = { kind:'x', els:[...sidePanel(D, c, c.move, { x:40, y:60, w:640, h:980 }, null), ...q.els.filter(e => !e.ans).map(e => ({ ...e, x:e.x + 720, y:e.y + 160, idle:0, when:undefined }))] }; }
   const x = o.c.getContext('2d'), s = 480 / 1760; x.setTransform(s, 0, 0, s, 0, 20 * s); drawPage(x, o.p, tt, 'white');
 }
 /* ---------- 播放器 ---------- */
