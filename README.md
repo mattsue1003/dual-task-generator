@@ -4,6 +4,8 @@
 
 線上使用：https://mattsue1003.github.io/dual-task-generator/
 
+標準與挑戰難度有「中途驚喜」（突然換動作、喊停、加速）和「越玩越快」，兩個都可以關掉。暖身難度保持簡單。
+
 這是團體活動教材，不是標準化測驗，不能用來篩檢或診斷。有人頭暈、胸悶或疼痛，請立刻停下來。
 
 使用的函式庫：[PptxGenJS](https://github.com/gitbrent/PptxGenJS)（MIT）、[mp4-muxer](https://github.com/Vanilagy/mp4-muxer)（MIT）。

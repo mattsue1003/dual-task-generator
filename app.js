@@ -22,7 +22,7 @@ $('facts').append(...FACTS.map(([h, t, d, s, doi]) => mk('div', {}, mk('h3', { t
 $('refs').append(...REFS.map(([t, d]) => mk('li', {}, t + ' ', mk('a', { href:DOI(d), target:'_blank', rel:'noopener', textContent:d }))));
 
 /* ---------- 狀態 ---------- */
-const DEF = { types:['calc'], move:'march', pose:'sit', tempo:.9, metro:false, lv:1, sec:8, ans:4, count:10, who:'all', teams:['A 隊', 'B 隊'], names:[], title:'一邊動一邊想', sub:'雙重任務動腦運動', org:'', theme:'white', cover:true, info:true, rules:true, end:true, sound:true, music:'warm', mvol:50, pptAuto:true, vh:1080, manual:false, pics:[], imgs:{}, edits:{}, seed:'d1' };
+const DEF = { types:['calc'], move:'march', pose:'sit', tempo:.9, metro:false, lv:1, twist:true, ramp:true, sec:8, ans:4, count:10, who:'all', teams:['A 隊', 'B 隊'], names:[], title:'一邊動一邊想', sub:'雙重任務動腦運動', org:'', theme:'white', cover:true, info:true, rules:true, end:true, sound:true, music:'warm', mvol:50, pptAuto:true, vh:1080, manual:false, pics:[], imgs:{}, edits:{}, seed:'d1' };
 const PRE = {
   '坐著暖身':{ pose:'sit', lv:0, tempo:1.2, sec:12, ans:5 },
   '樂齡團體':{ pose:'sit', lv:1, tempo:.9, sec:8, ans:4 },
@@ -49,10 +49,10 @@ function rebuild(keep = true){
 /* ---------- 設定欄 ---------- */
 function syncUI(){
   for (const k of ['sec', 'ans', 'count', 'title', 'sub', 'org']) $(k).value = C[k];
-  for (const k of ['cover', 'info', 'rules', 'end', 'sound', 'metro', 'pptAuto', 'manual']) $(k).checked = C[k];
+  for (const k of ['cover', 'info', 'rules', 'end', 'sound', 'metro', 'twist', 'ramp', 'pptAuto', 'manual']) $(k).checked = C[k];
   for (const k of ['pose', 'tempo', 'lv', 'who', 'vh']) for (const b of $(k).children) b.setAttribute('aria-pressed', String(b.dataset.v === String(C[k])));
   $('secO').textContent = `${C.sec} 秒`; $('ansO').textContent = `${C.ans} 秒`; $('countO').textContent = `${C.count} 題`;
-  $('lvHint').textContent = ['題目短、數字小，先把動作做穩。', '一般長者團體適用。', '題目較長，有些規則會反過來。'][C.lv];
+  $('lvHint').textContent = ['題目簡單，沒有中途驚喜，先把動作做穩。', '一般長者團體適用。', '題目較長，有些規則會反過來。'][C.lv]; $('twist').disabled = $('ramp').disabled = C.lv === 0;
   const go = TYPES[C.types[0]].k === 'go' || C.types[0] === 'light'; $('moveS').hidden = !go; $('moveH').hidden = go;
   $('move').replaceChildren(...[...movesFor(C.pose), 'mix'].map(k => { const b = mk('button', { type:'button', textContent:k === 'mix' ? '每題換一種' : mvN(k, C), onclick:() => set({ move:k }) }); b.dataset.v = k; b.setAttribute('aria-pressed', String(k === C.move)); return b; }));
   $('moveNow').textContent = C.pose === 'sit' ? '椅子要穩、不要有輪子，腳踩得到地。' : '站在椅背或牆邊，方便扶。'; $('teams').value = C.teams.join('、'); $('names').value = C.names.join('、'); $('teamsL').hidden = C.who !== 'teams'; $('namesL').hidden = C.who !== 'names';
@@ -64,7 +64,7 @@ function syncUI(){
 const set = (o, keep = true) => { Object.assign(C, o); syncUI(); rebuild(keep); };
 for (const k of ['sec', 'ans', 'count']) $(k).oninput = e => set({ [k]:+e.target.value });
 for (const k of ['title', 'sub', 'org']) $(k).oninput = e => { C[k] = e.target.value; const E = C.edits[k === 'org' ? 'end' : 'cover']; rebuild(); fonts(); };
-for (const k of ['cover', 'info', 'rules', 'end', 'sound', 'metro', 'pptAuto', 'manual']) $(k).onchange = e => set({ [k]:e.target.checked });
+for (const k of ['cover', 'info', 'rules', 'end', 'sound', 'metro', 'twist', 'ramp', 'pptAuto', 'manual']) $(k).onchange = e => set({ [k]:e.target.checked });
 for (const k of ['pose', 'tempo', 'lv', 'who', 'vh']) $(k).onclick = e => { const v = e.target.dataset.v; if (!v) return; const o = { [k]:k === 'who' || k === 'pose' ? v : +v }; if (k === 'pose' && C.move !== 'mix' && !MOVES[C.move][v]) o.move = 'march'; set(o, k !== 'pose' && k !== 'lv'); };
 const split = v => v.split(/[、,，\n]+/).map(s => s.trim()).filter(Boolean);
 $('teams').onchange = e => { set({ teams:split(e.target.value).slice(0, 4) }); if (!C.teams.length) set({ teams:[...DEF.teams] }); fonts(); };
@@ -124,7 +124,7 @@ document.addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.t
   if (e.key === 'Escape' && isMax()) { pl.classList.remove('max'); $('full').textContent = '全螢幕'; }
   if (e.target.tagName === 'BUTTON' && e.key === ' ' && !isMax()) return;
   if (e.key === ' ') { e.preventDefault(); toggle(); } else if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); $('next').click(); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); $('prev').click(); } });
-const pts = {}; function score(){ $('score').replaceChildren(...(C.who === 'teams' ? C.teams : []).map(n => mk('button', { type:'button', title:'按一下加 1 分，按右鍵扣 1 分', onclick:() => { pts[n] = (pts[n] || 0) + 1; score(); }, oncontextmenu:e => { e.preventDefault(); pts[n] = Math.max(0, (pts[n] || 0) - 1); score(); } }, n, mk('b', { textContent:pts[n] || 0 })))); }
+const pts = {}; function score(){ $('score').replaceChildren(...(C.who === 'teams' ? C.teams : []).map(n => mk('button', { type:'button', title:'按一下加 1 分，最後一關加 2 分，按右鍵扣 1 分', onclick:() => { pts[n] = (pts[n] || 0) + (deck[cur]?.last ? 2 : 1); score(); }, oncontextmenu:e => { e.preventDefault(); pts[n] = Math.max(0, (pts[n] || 0) - 1); score(); } }, n, mk('b', { textContent:pts[n] || 0 })))); }
 
 /* 縮圖列 */
 const filmIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) thumb(e.target); }), { rootMargin:'200px' });
@@ -140,7 +140,7 @@ const sel = () => deck[cur]?.els.find(e => e.id === selId);
 function put(o){ const E = EB(), a = E.add.find(e => e.id === selId); if (a) Object.assign(a, o); else E.set[selId] = { ...E.set[selId], ...o }; rebuild(); }
 $('undo').onclick = () => { closeInl(); if (!hist.length) return toast('沒有可以復原的編輯'); C.edits = JSON.parse(hist.pop()); selId = null; rebuild(); if (editing) panel(); };
 $('edit').onclick = () => { closeInl(); editing = !editing; playing = false; hold = false; selId = null; phase = 'q'; t = 0; $('edit').setAttribute('aria-pressed', String(editing)); $('edit').textContent = editing ? '完成編輯' : '編輯這一頁'; $('editor').hidden = !editing; if (editing) panel(); paint(); };
-const shown = a => (!a.when || a.when === phase) && a.to == null;
+const shown = a => visAt(deck[cur], a, stillT(deck[cur], phase));
 const geo = () => { const c = $('cv').getBoundingClientRect(), o = $('stage').getBoundingClientRect(); return { k:c.width / VW, l:c.left - o.left, t:c.top - o.top, W:o.width, H:o.height }; };
 const place = (n, e, g) => Object.assign(n.style, { left:g.l + e.x * g.k + 'px', top:g.t + e.y * g.k + 'px', width:e.w * g.k + 'px', height:e.h * g.k + 'px' });
 function selBox(){ const s = $('sel'), e = editing && sel(), g = geo(); s.hidden = !e; if (e) place(s, e, g); boxes(g); if (inl) inlFit(); }
@@ -193,7 +193,7 @@ const fileBtn = (txt, fn) => { const i = mk('input', { type:'file', accept:'imag
 function panel(){
   const p = deck[cur], e = sel(), box = $('editor'), kids = [];
   const top = mk('div', { className:'tools' });
-  if (p.kind === 'q') { const seg = mk('div', { className:'seg' }, ...[['q', '題目'], ['a', '答案']].map(([v, n]) => { const b = mk('button', { type:'button', textContent:n, onclick:() => { phase = v; selId = null; panel(); paint(); } }); b.setAttribute('aria-pressed', String(phase === v)); return b; })); top.append(seg); }
+  const sg = stages(p); if (p.kind === 'q' || sg.length > 1) { const seg = mk('div', { className:'seg stg' }, ...[...sg.map((v, i) => [i ? v : 'q', sg.length > 1 ? `畫面 ${i + 1}` : '題目']), ...(p.kind === 'q' ? [['a', '答案']] : [])].map(([v, n]) => { const b = mk('button', { type:'button', textContent:n, onclick:() => { phase = v; selId = null; panel(); paint(); } }); b.setAttribute('aria-pressed', String(phase === v)); return b; })); top.append(seg); }
   const addEl2 = o => { snap(); const id = (o.type === 'img' ? '加圖' : '加字') + Date.now().toString(36); EB().add.push({ id, ...o, ...(p.kind === 'q' && phase === 'a' ? { when:'a' } : {}) }); selId = id; rebuild(); panel(); };
   top.append(mk('button', { type:'button', className:'btn', textContent:'加文字', onclick:() => addEl2({ type:'text', text:'輸入文字', x:660, y:460, w:600, h:140, size:80, color:'@ink', anim:'pop' }) }), fileBtn('加圖片', k => addEl2({ type:'img', key:k, x:710, y:300, w:500, h:460, anim:'pop' })),
     mk('button', { type:'button', className:'btn', textContent:'這一頁還原', onclick:() => { snap(); delete C.edits[p.key]; selId = null; rebuild(); panel(); } })); kids.push(top);
@@ -233,7 +233,7 @@ $('dlP').onclick = () => run('ppt'); $('dlV').onclick = () => run('mp4'); $('can
 
 /* ---------- 啟動 ---------- */
 /* 中文網頁字型是分段載入的，畫到畫布前要先把用到的字載好 */
-async function fonts(){ const s = new Set('0123456789秒題個隊✕○（）/ABCD'); for (const p of buildDeck(C)) for (const e of p.els) if (e.text) for (const c of e.text) s.add(c); for (const D of Object.values(TYPES)) for (const c of D.cue + D.name + JSON.stringify(D.legend?.(C) || '')) s.add(c); for (const c of JSON.stringify([MOVES, TOPICS]) + Object.keys(ART).join('') + '第個是什麼？說出種有幾−+＋換你做一次倒著唸看清楚記下來一直停住') s.add(c); const a = [...s].join('');
+async function fonts(){ const s = new Set('0123456789秒題個隊✕○（）/ABCD'); for (const p of buildDeck(C)) for (const e of p.els) if (e.text) for (const c of e.text) s.add(c); for (const D of Object.values(TYPES)) for (const c of D.cue + D.name + JSON.stringify(D.legend?.(C) || '')) s.add(c); for (const c of JSON.stringify([MOVES, TOPICS]) + Object.keys(ART).join('') + '第個是什麼？有幾哪一種最多不見了倒過來說一共多少錢買份付元找能「」次，！木頭人繼續動加速換改成最後關跟上節奏邊想記住順序看清楚下來一直停給自己拍跳完了起做小心突然例如：' + JSON.stringify(TABOO)) s.add(c); const a = [...s].join('');
   try { await Promise.race([Promise.all([document.fonts.load(`900 80px "Noto Sans TC"`, a), document.fonts.load(`500 40px "Noto Sans TC"`, a)]), new Promise(r => setTimeout(r, 6000))]); } catch (_) {} cache.clear(); tiles.forEach(o => { o.p = null; }); film(); paint(); }
 (async () => {
   syncUI();
@@ -241,7 +241,7 @@ async function fonts(){ const s = new Set('0123456789秒題個隊✕○（）/AB
   for (const [k, u] of Object.entries(C.imgs)) try { IMG[k] = await loadImg(u); } catch (_) { delete C.imgs[k]; }
   C.pics = C.pics.filter(p => IMG[p.key]); rebuild(false); syncUI(); await fonts();
   const q = deck.findIndex(p => p.kind === 'q'); requestAnimationFrame(step); if (q > 0 && !location.hash.includes('cover')) { cur = 0; paint(); } mark(false);
-  let f = 0; if (!calm) setInterval(() => { f ^= 1; for (const i of document.querySelectorAll('img[data-b]')) i.src = f ? pngOf(i.dataset.b) : ART[i.dataset.art]; }, 850);   // 頁首人物跟著動
+  let f = 0; if (!calm) setInterval(() => { f++; for (const i of document.querySelectorAll('img[data-f]')) i.src = ART[i.dataset.f.split(',')[f % 4]]; }, 480);   // 頁首人物跟著動
   window.DUAL = { get deck(){ return deck; }, C, run, goto, buildDeck, set, makePPTX, makeMP4 };
 })();
 }

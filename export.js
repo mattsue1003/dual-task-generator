@@ -67,7 +67,7 @@ async function makePPTX(deck, cfg, prog){
   const meta = [];
   for (const [i, p] of deck.entries()) {
     for (const ph of p.kind === 'q' ? ['q', 'a'] : ['q']) {
-      const els = p.els.filter(e => !e.when || e.when === ph), s = px.addSlide(); s.background = { color:hex(th.bg) };
+      const els = p.els.filter(e => (!e.when || e.when === ph) && !(ph === 'a' && e.to != null && e.when !== 'a')), s = px.addSlide(); s.background = { color:hex(th.bg) };
       s._els = els; els.forEach(e => addEl(s, e, th, S)); delete s._els; s.addNotes(ph === 'a' ? '這一頁是答案。\n' + p.note : p.note || p.name);
       meta.push({ els, ph, q:p.kind === 'q', dur:p.kind === 'q' ? (ph === 'q' ? p.think : p.ans) : p.dur });
     }

@@ -17,9 +17,9 @@
     <p class="go"><a class="btn main" href="#make">開始做教案</a></p>
   </div>
   <div class="cast">
-    <figure><img data-art="坐踏" data-b="坐踏~" alt="阿嬤坐著踏步"><figcaption>7 + 5 = ？</figcaption></figure>
-    <figure><img data-art="開" data-b="拍" alt="阿嬤拍手"><figcaption>看到動物就拍手</figcaption></figure>
-    <figure><img data-art="側" data-b="側~" alt="阿嬤側點腳"><figcaption>說出 3 種水果</figcaption></figure>
+    <figure><img data-art="坐踏左" data-f="坐踏左,坐平,坐踏右,坐平" alt="阿嬤坐著踏步"><figcaption>15 元 + 20 元 = ？</figcaption></figure>
+    <figure><img data-art="開" data-f="開,開,拍,拍" alt="阿嬤拍手"><figcaption>停！木頭人</figcaption></figure>
+    <figure><img data-art="側左" data-f="側左,站插,側右,站插" alt="阿嬤側點腳"><figcaption>水果，不能說蘋果</figcaption></figure>
   </div>
 </div></header>
 
@@ -41,6 +41,8 @@
       <fieldset><legend>題目</legend>
         <div class="row"><span>難度</span><div class="seg" id="lv" role="group" aria-label="難度"><button data-v="0">暖身</button><button data-v="1">標準</button><button data-v="2">挑戰</button></div></div>
         <p class="hint" id="lvHint"></p>
+        <div class="checks"><label><input type="checkbox" id="twist">中途驚喜</label><label><input type="checkbox" id="ramp">越玩越快</label></div>
+        <p class="hint">驚喜會突然喊「換動作」「停」或「加速」，用在邊動邊答的玩法。</p>
         <label class="rng">每題作答時間 <output id="secO"></output><input type="range" id="sec" min="4" max="25" step="1"></label>
         <label class="rng">答案停留 <output id="ansO"></output><input type="range" id="ans" min="2" max="10" step="1"></label>
         <label class="rng">題數 <output id="countO"></output><input type="range" id="count" min="2" max="20"></label>
@@ -109,7 +111,7 @@
     <div><h3>先動，再加題目</h3><p>先只做動作 30 秒，大家做穩了再出題。一開始就兩件一起來，容易亂掉。</p></div>
     <div><h3>一回答就停住，是正常的</h3><p>停下來表示題目對他太難。改成「暖身」或放慢動作，讓兩件事都做得到。</p></div>
     <div><h3>坐著也能練</h3><p>平衡不好、容易頭暈或剛開始的人都坐著做。站著練時，椅背要在手邊。</p></div>
-    <div><h3>看訊號的玩法先唸一遍</h3><p>對照表會一直在畫面左邊。開始前全班照著做兩次，再播放題目。</p></div>
+    <div><h3>看訊號的玩法先唸一遍</h3><p>題目會一個接一個出現。開始前全班照左邊的對照表做兩次，再按播放。</p></div>
   </div>
   <p class="warn"><b>請留意：</b>這是團體活動教材，不能用來篩檢或診斷，也不要承諾能預防失智或跌倒。有人頭暈、胸悶或疼痛，請立刻停下來。</p>
 </div></section>
