@@ -52,8 +52,8 @@ function syncUI(){
   for (const k of ['cover', 'info', 'rules', 'end', 'sound', 'metro', 'twist', 'ramp', 'pptAuto', 'manual']) $(k).checked = C[k];
   for (const k of ['pose', 'tempo', 'lv', 'who', 'vh']) for (const b of $(k).children) b.setAttribute('aria-pressed', String(b.dataset.v === String(C[k])));
   $('secO').textContent = `${C.sec} 秒`; $('ansO').textContent = `${C.ans} 秒`; $('countO').textContent = `${C.count} 題`;
-  $('lvHint').textContent = ['題目簡單，沒有中途驚喜，先把動作做穩。', '一般長者團體適用。', '題目較長，有些規則會反過來。'][C.lv]; $('twist').disabled = $('ramp').disabled = C.lv === 0;
-  const go = TYPES[C.types[0]].k === 'go' || C.types[0] === 'light'; $('moveS').hidden = $('moveBS').hidden = !go; $('moveH').hidden = go;
+  $('lvHint').textContent = ['題目簡單，沒有中途驚喜，先把動作做穩。', '一般長者團體適用。', '題目較長、規則更多，速度也比較快。'][C.lv]; $('twist').disabled = $('ramp').disabled = C.lv === 0;
+  const go = TYPES[C.types[0]].k === 'go'; $('moveS').hidden = $('moveBS').hidden = !go; $('moveH').hidden = go;
   const mvB = k => { const b = mk('button', { type:'button', textContent:k === 'mix' ? '全部輪流' : k === 'both' ? '五種輪流' : mvN(k, C), onclick:() => set({ move:k }) }); b.dataset.v = k; b.setAttribute('aria-pressed', String(k === C.move)); return b; };
   $('moveB').replaceChildren(...['both', ...BOTH].map(mvB)); $('move').replaceChildren(...[...movesFor(C.pose).filter(k => !MOVES[k].both), 'mix'].map(mvB));
   $('moveNow').textContent = C.pose === 'sit' ? '椅子要穩、不要有輪子，腳踩得到地。' : C.move === 'mix' || C.move === 'both' || MOVES[C.move]?.both ? '手腳一起動時雙手沒有扶，旁邊要有人，也可以改坐著。' : '站在椅背或牆邊，方便扶。'; $('teams').value = C.teams.join('、'); $('names').value = C.names.join('、'); $('teamsL').hidden = C.who !== 'teams'; $('namesL').hidden = C.who !== 'names';
