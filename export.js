@@ -86,6 +86,12 @@ async function makePPTX(deck, cfg, prog){
     if (i % 20 === 19) { prog(.65 + .25 * i / meta.length, '正在加入動畫'); await yieldUI(); }
   }
   prog(.93, '正在存檔');
+  /* 同一張圖只存一份，檔案小很多 */
+  const seen = new Map(), dup = new Map();
+  for (const n of Object.keys(zip.files).filter(n => /^ppt\/media\/.+\.(png|gif|jpe?g)$/.test(n))){
+    const b = await zip.file(n).async('base64'); if (seen.has(b)){ dup.set(n.slice(4), seen.get(b).slice(4)); zip.remove(n); } else seen.set(b, n);
+  }
+  for (const n of Object.keys(zip.files).filter(n => /^ppt\/slides\/_rels\/.+\.rels$/.test(n))) zip.file(n, (await zip.file(n).async('string')).replace(/\.\.\/(media\/[^"]+)/g, (m, f) => '../' + (dup.get(f) || f)));
   return zip.generateAsync({ type:'blob', compression:'DEFLATE', mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
 }
 
